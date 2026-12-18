@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Matryoshka — The Art of Nesting</title>
+  <meta name="description" content="An illustrated, interactive 3D exhibit about the Russian nesting doll: scroll to open the family, one doll at a time." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <style>
+    :root{
+      --paper:#fcf3e3;--ink:#341c32;--berry:#9b244c;--cream:#fff0dc;--peach:#ffdbb7;--rose:#ffb7b5;--wine:#350a19;--line:#bf796d;
+      --serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;
+      --edge:clamp(18px,4.2vw,64px);--bar:60px;
+      --rug:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27215%27%20height%3D%27204%27%3E%3Cpath%20fill%3D%27%23511226%27%20d%3D%27M0%200h215v204H0z%27%2F%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27%23b76158%27%20stroke-width%3D%271.5%27%20d%3D%27M107.5%205%20207%20102l-99.5%2097L8%20102Zm0%2013%2086%2084-86%2084-86-84Zm0%2020%2066%2064-66%2064-66-64Z%27%2F%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27%23e09974%27%20stroke-dasharray%3D%272%204%27%20d%3D%27m107.5%2010%2094%2092-94%2092-94-92Zm0%2015%2079%2077-79%2077-79-77Z%27%2F%3E%3Cpath%20fill%3D%27%23874035%27%20d%3D%27m107.5%2049%2013%2028%2029-10-12%2024%2025%2011-25%2011%2012%2024-29-10-13%2028-13-28-29%2010%2012-24-25-11%2025-11-12-24%2029%2010Z%27%2F%3E%3Cpath%20fill%3D%27%23ce8264%27%20d%3D%27m107.5%2075%206%2019%2021%208-21%208-6%2019-6-19-21-8%2021-8ZM0%2018l18-18L0-18l-18%2018Zm215%200%2018-18-18-18-18%2018ZM0%20222l18-18-18-18-18%2018Zm215%200%2018-18-18-18-18%2018Z%27%2F%3E%3Cpath%20fill%3D%27%23f2b391%27%20opacity%3D%27.22%27%20d%3D%27M0%20102h215v1H0zm107-102h1v204h-1z%27%2F%3E%3C%2Fsvg%3E");
+      --runner:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%27124%27%3E%3Cpath%20fill%3D%27%2363243f%27%20d%3D%27M0%200h72v124H0z%27%2F%3E%3Cpath%20fill%3D%27%23a04058%27%20d%3D%27M8%200h56v124H8z%27%2F%3E%3Cpath%20fill%3D%27%23722c47%27%20d%3D%27M14%200h44v124H14z%27%2F%3E%3Cpath%20fill%3D%27%23c6806d%27%20d%3D%27M3%200h2v124H3zm64%200h2v124h-2zM8%200h1v124H8zm55%200h1v124h-1z%27%2F%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27%23dd9a7a%27%20stroke-width%3D%272%27%20d%3D%27M12%200v124m48%200v124M36%207l19%2024-19%2024-19-24zm0%2062%2019%2024-19%2024-19-24z%27%2F%3E%3Cpath%20fill%3D%27%23b54c5e%27%20d%3D%27M36%2012l15%2019-15%2019-15-19zm0%2062%2015%2019-15%2019-15-19z%27%2F%3E%3Cpath%20fill%3D%27%23e3aa83%27%20d%3D%27M36%2018l4%209%206%204-6%204-4%209-4-9-6-4%206-4zm0%2062%204%209%206%204-6%204-4%209-4-9-6-4%206-4zM30%2062l6-6%206%206-6%206zM30%200l6-6%206%206-6%206zm0%20124%206-6%206%206-6%206z%27%2F%3E%3C%2Fsvg%3E");
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+    html.intro{overflow:hidden}
+    body,h1,h2,h3,p,figure{margin:0}
+    body{background:var(--wine);color:var(--cream);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid currentColor;outline-offset:4px}
+
+    /* ---------- top bar ---------- */
+    .topbar{position:fixed;inset:0 0 auto 0;z-index:20;height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 calc(var(--edge) + 6px);color:var(--peach);background:linear-gradient(#2a0714f2,#2a07148f);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #bf796d55}
+    .brand,.topbar nav a{display:inline-flex;align-items:center;gap:9px;min-height:44px}
+    .brand{font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+    .brand svg{width:18px;height:18px}
+    .topbar nav{display:flex;gap:clamp(12px,3vw,34px);font-size:15px;font-weight:500}
+    .topbar nav a:hover{text-decoration:underline;text-underline-offset:5px}
+
+    /* ---------- story: one sticky stage, scroll drives the 3D scene ---------- */
+    .story{position:relative;height:640vh;height:640svh;background:var(--wine)}
+    .stage{position:sticky;top:0;height:100vh;height:100svh;min-height:540px;overflow:hidden;isolation:isolate;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);padding:calc(var(--bar) + 8px) var(--edge) 20px}
+    .rug{position:absolute;inset:0;z-index:-5;background:var(--rug);opacity:.8}
+    .runner{position:absolute;top:0;bottom:0;width:var(--edge);z-index:-4;background:var(--runner) 0 0/72px 124px repeat-y}
+    .runner.l{left:0}.runner.r{right:0;transform:scaleX(-1)}
+    .vignette{position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse at 50% 58%,#621127 4%,#4b1025cc 44%,#330a1b70 78%,#260713b0)}
+    .stage::before{content:'';position:absolute;inset:calc(var(--bar) + 2px) calc(var(--edge) - 6px) 8px;border:1px solid #9567794d;pointer-events:none;z-index:-2}
+    #gl{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
+    .layers{position:relative;z-index:1;display:grid;min-width:0;min-height:0;pointer-events:none}
+    .layers>*{grid-area:1/1;min-width:0;min-height:0}
+    .layers a{pointer-events:auto}
+
+    /* hero layer (flex column) */
+    .hero-layer{display:flex;flex-direction:column;align-items:center;text-align:center}
+    .hero-copy{padding-top:clamp(2px,1.6vh,18px);text-shadow:0 2px 16px #260813}
+    .kicker{display:flex;align-items:center;justify-content:center;gap:15px;color:var(--peach);font-size:clamp(11px,1.3vw,14px);font-weight:700;letter-spacing:.19em;text-transform:uppercase}
+    .kicker::before,.kicker::after{content:'';width:clamp(16px,4vw,54px);height:1px;background:var(--line)}
+    h1{font:700 clamp(44px,8.6vw,128px)/.88 var(--serif);letter-spacing:-.05em;text-transform:uppercase;margin:.12em 0 .06em}
+    .subtitle{font:italic 600 clamp(22px,3vw,44px)/1.1 var(--serif);color:var(--peach)}
+    .family-slot{flex:1 1 0;min-height:30vh;min-height:30svh;width:100%;max-width:1220px}
+    .hero-foot{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-top:6px;border-top:1px solid #bf796d88;color:var(--peach);font-size:12px;font-weight:700;letter-spacing:.17em;text-transform:uppercase}
+    .hero-foot>:first-child{text-align:left}.hero-foot>:last-child{text-align:right}
+    .scroll-link{display:grid;justify-items:center;gap:2px;min-height:44px;padding:4px 12px}
+    .scroll-link svg{width:20px;height:20px;animation:nudge 1.8s ease-in-out infinite}
+    @keyframes nudge{50%{transform:translateY(4px)}}
+    .hero-layer>*{transition:opacity .9s ease,transform .9s ease}
+    html:not(.ready) .hero-layer>*{opacity:0;transform:translateY(14px)}
+    html:not(.ready) .hero-layer>.family-slot{opacity:1;transform:none}
+
+    /* story layer (grid: text | doll) */
+    .story-layer{width:min(100%,1360px);margin:auto;height:100%;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:clamp(14px,3vw,56px)}
+    .copy{display:flex;flex-direction:column;min-width:0}
+    .chapters{display:grid}
+    .chapter{grid-area:1/1;opacity:0;will-change:opacity,transform}
+    .chapter.off{pointer-events:none}
+    .label{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--rose);display:flex;align-items:center;gap:10px}
+    .label::before{content:'✦';font-size:16px}
+    h2{font:600 clamp(36px,5.2vw,80px)/.94 var(--serif);letter-spacing:-.03em;margin:.3em 0 .4em;text-wrap:balance}
+    .body{max-width:44ch;color:#f4dacd;line-height:1.62;font-size:clamp(15px,1.2vw,17.5px)}
+    .fact{margin-top:clamp(12px,2.2vh,22px);max-width:42ch;padding-left:14px;border-left:2px solid var(--rose);color:var(--peach);font:italic 500 clamp(17px,1.45vw,21px)/1.35 var(--serif)}
+    .meter{display:flex;align-items:center;gap:12px;margin-top:clamp(16px,3.2vh,34px);color:var(--rose);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+    .track{height:2px;width:min(160px,38vw);background:#91687c}.track i{display:block;height:100%;width:0;background:var(--rose)}
+    .doll-slot{position:relative;align-self:stretch;min-height:0}
+    .doll-slot::before{content:'';position:absolute;left:50%;top:50%;height:94%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #d9a0a655;background:radial-gradient(circle,#b0405a66,#b0405a00 68%)}
+
+    /* ---------- craft ---------- */
+    .craft{background:var(--paper);color:var(--ink);padding:clamp(56px,9vw,126px) var(--edge)}
+    .craft-in{width:min(100%,1210px);margin:auto}
+    .craft .label{color:var(--berry)}
+    .craft h2{color:var(--berry);margin-bottom:clamp(22px,5vw,55px)}
+    .craft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(20px,4vw,60px)}
+    .craft article{border-top:1px solid #bd8a82;padding:18px 0}
+    .craft h3{font:700 clamp(28px,3vw,34px)/1.05 var(--serif);color:var(--berry);margin:8px 0}
+    .craft p.t{max-width:38ch;line-height:1.6}
+    .footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:73px;padding:15px max(22px,5vw);background:var(--wine);color:var(--cream);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+    .footer a{display:inline-flex;align-items:center;min-height:44px}
+    .footer a:hover{text-decoration:underline;text-underline-offset:4px}
+
+    /* ---------- loader: one small doll on the rug ---------- */
+    .loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--rug) #451023;transition:opacity .7s ease,visibility .7s}
+    .loader::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 52%,#621127 4%,#4b1025cc 44%,#330a1b70 78%,#260713b0)}
+    .loader.done{opacity:0;visibility:hidden}
+    .loader-body{position:relative;display:grid;justify-items:center;gap:20px}
+    .mini-doll{height:clamp(130px,28vh,260px);width:auto;filter:drop-shadow(0 10px 14px #210810);animation:bob 1.6s ease-in-out infinite;transform-origin:50% 100%}
+    @keyframes bob{50%{transform:rotate(-3deg) translateY(-4px)}}
+    .loader p{color:var(--peach);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+    .bar{width:min(180px,50vw);height:2px;background:#91687c}.bar i{display:block;height:100%;width:6%;background:var(--rose);transition:width .25s}
+    .static-doll{display:none}
+
+    /* ---------- no WebGL fallback ---------- */
+    .no3d .story{height:auto}
+    .no3d .stage{position:relative;height:auto;min-height:100svh}
+    .no3d #gl{display:none}
+    .no3d .layers{display:flex;flex-direction:column;gap:32px;pointer-events:auto}
+    .no3d .hero-layer{opacity:1!important}
+    .no3d .family-slot{display:grid;place-items:center;flex:none}
+    .no3d .static-doll{display:block;height:min(42vh,340px)}
+    .no3d .story-layer{grid-template-columns:1fr}
+    .no3d .doll-slot{display:none}
+    .no3d .chapters{display:flex;flex-direction:column;gap:28px}
+    .no3d .chapter{opacity:1!important;transform:none!important}
+    .no3d .meter{display:none}
+
+    /* ---------- small screens: doll on top, text below ---------- */
+    @media (max-width:860px){
+      :root{--bar:54px}
+      .story-layer{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:2px;align-items:stretch}
+      .doll-slot{order:-1}
+      .copy{margin:0 calc(var(--edge) * -1);padding:26px var(--edge) 0;background:linear-gradient(to top,#2a0714 82%,#2a071400)}
+      h2{font-size:clamp(32px,9vw,52px);margin:.2em 0 .3em}
+      .body{font-size:14.5px;line-height:1.5}
+      .fact{font-size:16px;margin-top:10px}
+      .meter{margin-top:12px}
+      .hero-foot{grid-template-columns:1fr}.hero-foot>p{display:none}
+      .stage::before{inset:calc(var(--bar) + 2px) 8px 6px}
+    }
+    @media (max-width:390px){.brand span{display:none}}
+    @media (max-height:540px) and (max-width:860px){.fact{display:none}}
+    @media (prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      .mini-doll,.scroll-link svg{animation:none}
+      .hero-layer>*{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- loader: a single small doll on a Russian rug -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader-body">
+      <svg class="mini-doll" viewBox="0 0 200 270" aria-hidden="true">
+        <path id="md-body" d="M100 7C63 7 37 35 37 75c0 23-11 38-22 61C4 158 1 185 3 215c1 28 9 46 26 53 24 10 118 10 142 0 17-7 25-25 26-53 2-30-1-57-12-79-11-23-22-38-22-61 0-40-26-68-63-68Z" fill="#8b1946"/>
+        <path d="M0 140Q49 126 67 116q32 35 66 0 21 10 67 24v140H0z" fill="#41152e" clip-path="url(#md-clip)"/>
+        <clipPath id="md-clip"><use href="#md-body"/></clipPath>
+        <path d="M100 12c-28 0-50 24-50 56 0 31 21 55 50 63 29-8 50-32 50-63 0-32-22-56-50-56Z" fill="#41152e" stroke="#f5b18e" stroke-width="2"/>
+        <path d="M100 20c-25 0-44 22-44 50 0 26 18 47 44 50 26-3 44-24 44-50 0-28-19-50-44-50Z" fill="#f8d198"/>
+        <path d="M57 65c2-26 18-45 43-45 22 0 41 18 43 45-18-3-35-13-44-27-8 13-27 25-42 27Z" fill="#512330"/>
+        <circle cx="79" cy="77" r="3" fill="#321c2b"/><circle cx="121" cy="77" r="3" fill="#321c2b"/>
+        <path d="M93 96q4 0 7-2 3 2 7 2-7 8-14 0Z" fill="#ad304d"/>
+        <path d="M100 136c-38 0-70 28-70 67 0 30 24 53 70 61 46-8 70-31 70-61 0-39-32-67-70-67Z" fill="#c04464" stroke="#f5b18e" stroke-width="2"/>
+        <circle cx="100" cy="200" r="15" fill="#e66f83" stroke="#f5b18e" stroke-width="2"/><circle cx="100" cy="200" r="5" fill="#f5b18e"/>
+        <circle cx="70" cy="178" r="8" fill="#e66f83"/><circle cx="130" cy="178" r="8" fill="#e66f83"/><circle cx="100" cy="166" r="8" fill="#e66f83"/>
+      </svg>
+      <p id="loader-text">Painting the dolls</p>
+      <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a href="#top" class="brand" aria-label="Folk Archive home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.8 7.4 4.6 11.2 12 12-7.4.8-11.2 4.6-12 12C11.2 16.6 7.4 12.8 0 12 7.4 11.2 11.2 7.4 12 0Z"/></svg><span>Folk Archive</span></a>
+    <nav aria-label="Exhibit"><a href="#story">The Story</a><a href="#craft">The Craft</a></nav>
+  </header>
+
+  <main id="top">
+    <section class="story" id="story" aria-label="Matryoshka story">
+      <div class="stage" id="stage">
+        <div class="rug" aria-hidden="true"></div>
+        <div class="runner l" aria-hidden="true"></div>
+        <div class="runner r" aria-hidden="true"></div>
+        <div class="vignette" aria-hidden="true"></div>
+        <canvas id="gl" role="img" aria-label="Animated 3D matryoshka dolls: a family of five that opens one doll at a time as you scroll"></canvas>
+
+        <div class="layers">
+          <!-- hero -->
+          <div class="hero-layer" id="heroLayer">
+            <div class="hero-copy">
+              <p class="kicker">An interactive folk exhibit</p>
+              <h1>Matryoshka</h1>
+              <p class="subtitle">The art of nesting</p>
+            </div>
+            <div class="family-slot" id="famSlot">
+              <svg class="static-doll" viewBox="0 0 200 270" aria-hidden="true"><use href="#md-body"/></svg>
+            </div>
+            <div class="hero-foot">
+              <p>Object No. 001</p>
+              <a class="scroll-link" href="#craft" id="scrollHint" aria-label="Scroll down to open the dolls"><span>Scroll to open</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v18m-6-6 6 6 6-6"/></svg></a>
+              <p>Russian Folk Art</p>
+            </div>
+          </div>
+
+          <!-- story: text | doll -->
+          <div class="story-layer" id="storyLayer">
+            <div class="copy">
+              <div class="chapters">
+                <article class="chapter"><p class="label">The doll · 1 of 5</p><h2>A family within a family.</h2><p class="body">A matryoshka is a set of hollow wooden dolls, each one nested inside the next. The largest is traditionally a woman in a bright headscarf and sarafan. The name comes from Matryona, a once-common Russian woman’s name rooted in the Latin matrona, a married woman and mother of a household, which is why the doll stands for motherhood and family.</p><p class="fact">Outside Russia these are often called babushka dolls, though babushka means “grandmother”, not “doll”.</p></article>
+                <article class="chapter"><p class="label">The seam · 2 of 5</p><h2>A seam at the waist.</h2><p class="body">Each doll splits into a top and a bottom half that meet at a narrow lip, with no hinge and no glue. Inside sits the next doll, turned to fit snugly. Only the smallest figure in a set is solid.</p><p class="fact">Sets are traditionally turned on a lathe from linden wood, smallest doll first, so every larger one can be sized to fit around it.</p></article>
+                <article class="chapter"><p class="label">The origin · 3 of 5</p><h2>Born around 1890.</h2><p class="body">The first Russian set is usually dated to the 1890s, from a workshop near Moscow: woodturner Vasily Zvyozdochkin turned the dolls and painter Sergei Malyutin designed them. That first set had eight pieces and began with a girl holding a black rooster.</p><p class="fact">Many historians think it echoed a nesting Japanese figure of the sage Fukurokuju. The dolls went on show at the 1900 Paris World’s Fair, which helped carry them abroad.</p></article>
+                <article class="chapter"><p class="label">The painting · 4 of 5</p><h2>Every region has its own hand.</h2><p class="body">After turning, the wood is sanded, primed and painted by hand, then sealed with lacquer. Workshops in Sergiev Posad, Semyonov and Polkhovsky Maidan each developed their own palette and motifs. The bouquets and scarves you see here are only one tradition among many.</p><p class="fact">Besides women in headscarves, sets show fairy-tale heroes, animals, even politicians and pop stars.</p></article>
+                <article class="chapter"><p class="label">The smallest · 5 of 5</p><h2>The solid heart of the set.</h2><p class="body">At the center is the one doll that cannot open: a solid figure, sometimes only a few millimetres tall. Classic sets have five to ten pieces, but collectors’ sets run far beyond that, and sets of more than fifty dolls have been made.</p><p class="fact">Because every doll hides another, the matryoshka has become a common image for anything built in layers.</p></article>
+              </div>
+              <div class="meter" aria-hidden="true"><span id="step">01</span><div class="track"><i id="progress"></i></div><span>05</span></div>
+            </div>
+            <div class="doll-slot" id="dollSlot"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="craft" id="craft" aria-labelledby="craft-title">
+      <div class="craft-in">
+        <p class="label">From the workshop</p>
+        <h2 id="craft-title">How a matryoshka is made</h2>
+        <div class="craft-grid">
+          <article><p class="label">Turn</p><h3>Start small</h3><p class="t">A turner shapes the smallest figure first from a solid piece of wood, often linden. Every larger doll is sized to fit around the one before it.</p></article>
+          <article><p class="label">Fit</p><h3>Make the seam</h3><p class="t">The turner hollows out the two halves of each larger doll on a lathe. A narrow lip holds them together without hinges or glue.</p></article>
+          <article><p class="label">Paint</p><h3>Give it a face</h3><p class="t">Once the wood is smooth, artists paint the faces, scarves, and clothes by hand. A clear finish protects the painted surface.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span>Folk Archive / Object 001</span><a href="#top">Back to top ↑</a></footer>
+
+  <script>
+/* ===== Matryoshka engine: profile, painter, geometry, choreography ===== */
+const Engine = (() => {
+  const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
+  const ease = n => n * n * (3 - 2 * n);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- palettes: hood, dark, dress, pink, gold, green ---------- */
+  const PAL = [
+    ['#8b1946', '#41152e', '#c04464', '#e66f83', '#f5b18e', '#398171'],
+    ['#c2374f', '#711934', '#e0676b', '#f7a18c', '#f8c889', '#397e66'],
+    ['#a52827', '#551223', '#d6593c', '#fa9877', '#f4bc85', '#879063'],
+    ['#a12753', '#591d4a', '#d35e7b', '#f49c98', '#f6bd88', '#4c8a78'],
+    ['#b56a32', '#6d3735', '#dc954c', '#f3a98b', '#ffe1a0', '#47816b']
+  ];
+  const N = 5, F = 0.8, H0 = 4;
+  const YB = 263.2, YS = 147, YF = 249, WALL = 7, RMAX = 97;
+  const H = Array.from({ length: N }, (_, i) => H0 * Math.pow(F, i));
+  const WK = H.map(h => h / YB);
+  const R = WK.map(w => RMAX * w);
+  const FLOOR = WK.map(w => (YB - YF) * w);
+  const SPLIT = WK.map(w => (YB - YS) * w);
+
+  /* ---------- silhouette profile (art units, Y from the top of the head) ---------- */
+  const bez = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+            u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]];
+  };
+  const SEGS = [
+    [[100, 7], [63, 7], [37, 35], [37, 75]],
+    [[37, 75], [37, 98], [26, 113], [15, 136]],
+    [[15, 136], [4, 158], [1, 185], [3, 215]],
+    [[3, 215], [4, 243], [12, 261], [29, 268]]
+  ];
+  const PROF = [];
+  SEGS.forEach((s, si) => { for (let i = si ? 1 : 0; i <= 40; i++) { const [x, y] = bez(s[0], s[1], s[2], s[3], i / 40); PROF.push([y - 7, 100 - x]); } });
+  PROF.push([262.2, 69], [263, 63], [263.2, 56], [263.2, 0]);
+  function rAt(Y) {
+    if (Y <= PROF[0][0]) return PROF[0][1];
+    for (let i = 1; i < PROF.length; i++) {
+      if (Y <= PROF[i][0]) { const a = PROF[i - 1], b = PROF[i]; const t = (Y - a[0]) / ((b[0] - a[0]) || 1); return a[1] + (b[1] - a[1]) * t; }
+    }
+    return 0;
+  }
+
+  /* ---------- tiny SVG path interpreter (no Path2D needed) ---------- */
+  function svgPath(g, d) {
+    const tk = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g); let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0;
+    const n = () => parseFloat(tk[i++]);
+    g.beginPath();
+    while (i < tk.length) {
+      if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++];
+      const rel = cmd === cmd.toLowerCase();
+      switch (cmd.toUpperCase()) {
+        case 'M': { const a = n(), b = n(); x = rel ? x + a : a; y = rel ? y + b : b; sx = x; sy = y; g.moveTo(x, y); cmd = rel ? 'l' : 'L'; break; }
+        case 'L': { const a = n(), b = n(); x = rel ? x + a : a; y = rel ? y + b : b; g.lineTo(x, y); break; }
+        case 'H': { const a = n(); x = rel ? x + a : a; g.lineTo(x, y); break; }
+        case 'V': { const a = n(); y = rel ? y + a : a; g.lineTo(x, y); break; }
+        case 'C': { const a = n(), b = n(), c = n(), d2 = n(), e = n(), f = n(); const o = rel ? [x, y] : [0, 0]; g.bezierCurveTo(o[0] + a, o[1] + b, o[0] + c, o[1] + d2, o[0] + e, o[1] + f); x = o[0] + e; y = o[1] + f; break; }
+        case 'Q': { const a = n(), b = n(), c = n(), d2 = n(); const o = rel ? [x, y] : [0, 0]; g.quadraticCurveTo(o[0] + a, o[1] + b, o[0] + c, o[1] + d2); x = o[0] + c; y = o[1] + d2; break; }
+        case 'Z': g.closePath(); x = sx; y = sy; break;
+        default: i++;
+      }
+    }
+  }
+
+  /* ---------- painter: one wrap-around texture per doll ---------- */
+  function paintDoll(mk, pal, W, Hc) {
+    const [hood, dark, dress, pink, gold, green] = pal;
+    const c = mk(W, Hc), g = c.getContext('2d');
+    const ku = Hc / YB;
+    const kx = Y => W / (2 * Math.PI * Math.max(10, rAt(Y)));
+    g.fillStyle = hood; g.fillRect(0, 0, W, Hc);
+    g.fillStyle = dark; g.fillRect(0, 122 * ku, W, Hc - 122 * ku);
+
+    // stamp(): draw art in isotropic surface units, then wrap it row by row onto the cylinder
+    function stamp(theta, Yc, w, h, draw) {
+      const tw = Math.ceil(w * ku), th = Math.ceil(h * ku);
+      const t = mk(tw, th), x = t.getContext('2d');
+      x.translate(tw / 2, th / 2); x.scale(ku, ku); draw(x);
+      const xc = W / 2 + theta / (2 * Math.PI) * W, y0 = Math.round(Yc * ku - th / 2);
+      for (let j = 0; j < th; j++) {
+        const y = y0 + j; if (y < 0 || y >= Hc) continue;
+        const dw = tw * kx(y / ku) / ku;
+        for (const off of [-W, 0, W]) {
+          const dx = xc + off - dw / 2; if (dx > W || dx + dw < 0) continue;
+          g.drawImage(t, 0, j, tw, 1, dx, y, dw, 1);
+        }
+      }
+    }
+    const blossom = (x, px, py, s) => {
+      x.save(); x.translate(px, py); x.scale(s, s);
+      x.fillStyle = pink; x.strokeStyle = gold; x.lineWidth = 0.8;
+      for (let i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4); x.beginPath(); x.ellipse(0, -8, 4.8, 7.7, 0, 0, 6.2832); x.fill(); x.stroke(); x.restore(); }
+      x.fillStyle = gold; x.beginPath(); x.arc(0, 0, 5.7, 0, 6.2832); x.fill();
+      x.fillStyle = pink; x.beginPath(); x.arc(0, 0, 2.7, 0, 6.2832); x.fill();
+      x.fillStyle = gold; x.beginPath(); x.arc(0, 0, 1.25, 0, 6.2832); x.fill();
+      x.restore();
+    };
+    const leaf = (x, px, py, a, s) => {
+      x.save(); x.translate(px, py); x.rotate(a * Math.PI / 180); x.scale(s, s);
+      x.fillStyle = green; svgPath(x, 'M0 0Q-9-17 0-26Q9-17 0 0Z'); x.fill();
+      x.strokeStyle = '#f5c98a'; x.lineWidth = 0.7; svgPath(x, 'M0-3v-19'); x.stroke(); x.restore();
+    };
+    const diamond = (x, px, py) => { x.fillStyle = gold; svgPath(x, `M${px} ${py - 3}l2 3-2 3-2-3z`); x.fill(); };
+
+    /* face, scarf, hair (art coords: doll centre x=100, y=7 is the crown) */
+    stamp(0, 74, 130, 150, x => {
+      x.translate(-100, -81);
+      x.fillStyle = dark; x.strokeStyle = gold; x.lineWidth = 1.6;
+      svgPath(x, 'M100 19c-28 0-50 24-50 56 0 31 21 55 50 63 29-8 50-32 50-63 0-32-22-56-50-56Z'); x.fill(); x.stroke();
+      x.fillStyle = gold;
+      for (let i = 0; i < 25; i++) { const a = (i * 12 + 125) * Math.PI / 180; x.beginPath(); x.arc(100 + 58 * Math.cos(a), 77 + 59 * Math.sin(a), i % 2 ? 1.15 : 1.8, 0, 6.2832); x.fill(); }
+      const gr = x.createRadialGradient(88, 62, 4, 100, 80, 66);
+      gr.addColorStop(0, '#fff0ca'); gr.addColorStop(0.74, '#f8d198'); gr.addColorStop(1, '#e5a76e');
+      x.fillStyle = gr; svgPath(x, 'M100 27c-25 0-44 22-44 50 0 26 18 47 44 50 26-3 44-24 44-50 0-28-19-50-44-50Z'); x.fill();
+      x.fillStyle = '#512330'; svgPath(x, 'M57 72c2-26 18-45 43-45 22 0 41 18 43 45-18-3-35-13-44-27-8 13-27 25-42 27Z'); x.fill();
+      x.lineCap = 'round'; x.fillStyle = 'rgba(0,0,0,0)';
+      x.strokeStyle = '#a46853'; x.lineWidth = 1; svgPath(x, 'M67 61c9-4 17-9 23-16m20 1c8 6 15 11 24 15m-42-28 7 11'); x.stroke();
+      x.strokeStyle = '#673237'; x.lineWidth = 1.3; svgPath(x, 'M70 78q8-6 17-2m26 0q9-4 17 2M71 84q7 5 15 0m28 0q8 5 15 0M99 86l-3 9 5 1'); x.stroke();
+      x.fillStyle = '#321c2b'; x.beginPath(); x.arc(79, 84, 2.9, 0, 6.2832); x.arc(121, 84, 2.9, 0, 6.2832); x.fill();
+      x.fillStyle = '#fff2d1'; x.beginPath(); x.arc(80, 83, 0.8, 0, 6.2832); x.arc(122, 83, 0.8, 0, 6.2832); x.fill();
+      x.globalAlpha = 0.68; x.fillStyle = '#d95868';
+      x.beginPath(); x.ellipse(73, 96, 8, 4.7, 0, 0, 6.2832); x.fill(); x.beginPath(); x.ellipse(127, 96, 8, 4.7, 0, 0, 6.2832); x.fill();
+      x.globalAlpha = 1; x.fillStyle = '#ad304d'; svgPath(x, 'M93 103q4 0 7-2 3 2 7 2-7 8-14 0Z'); x.fill();
+    });
+    /* shawl at the chest */
+    stamp(0, 139, 110, 46, x => {
+      x.translate(-100, -146);
+      x.fillStyle = dress; x.strokeStyle = gold; x.lineWidth = 1.3;
+      svgPath(x, 'M100 132q-16-9-26 2l15 9-8 13q13 0 19-15 6 15 19 15l-8-13 15-9q-10-11-26-2Z'); x.fill(); x.stroke();
+      x.fillStyle = gold; x.beginPath(); x.arc(100, 136, 4.5, 0, 6.2832); x.fill();
+    });
+    /* apron and bouquet */
+    stamp(0, 199, 205, 150, x => {
+      x.translate(-100, -206);
+      x.fillStyle = dress; x.strokeStyle = gold; x.lineWidth = 1.6;
+      svgPath(x, 'M100 143c-38 0-70 28-70 67 0 30 24 53 70 61 46-8 70-31 70-61 0-39-32-67-70-67Z'); x.fill(); x.stroke();
+      x.fillStyle = 'rgba(0,0,0,0)'; x.lineWidth = 1.1; x.lineCap = 'round'; x.setLineDash([1, 4]);
+      svgPath(x, 'M100 151c-34 0-64 25-64 60 0 27 22 46 64 54 42-8 64-27 64-54 0-35-30-60-64-60Z'); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = gold; x.lineWidth = 1.5;
+      svgPath(x, 'M99 251q-4-29 1-74m0 58q-23-22-45-28m45 25q25-23 44-29m-44 18q-9-31-28-40m28 43q8-31 29-44'); x.stroke();
+      [[95, 240, -54, .65], [105, 243, 59, .71], [71, 220, -53, .76], [129, 220, 54, .77], [87, 198, -54, .67], [113, 198, 53, .67], [96, 244, -26, .67], [104, 244, 28, .64], [15, 213, 20, .65], [185, 213, -20, .65]].forEach(a => leaf(x, a[0], a[1], a[2], a[3]));
+      [[100, 206, 1.35], [100, 174, .75], [67, 181, .63], [133, 181, .63], [58, 207, .61], [142, 207, .61], [75, 239, .54], [125, 239, .54], [100, 250, .47]].forEach(a => blossom(x, a[0], a[1], a[2]));
+      [[50, 194], [150, 194], [55, 230], [145, 230], [85, 162], [115, 162], [22, 179], [178, 179], [22, 223], [178, 223], [30, 238], [170, 238], [41, 248], [159, 248], [53, 258], [147, 258], [64, 266], [136, 266], [100, 264]].forEach(a => diamond(x, a[0], a[1]));
+    });
+    /* side + back bouquets so the doll still looks painted as it turns */
+    const cluster = sc => x => {
+      x.scale(sc, sc);
+      x.strokeStyle = gold; x.lineWidth = 1.4; svgPath(x, 'M0 40Q-3 10 0-20M0 24Q-14 8-26 6M0 24Q14 8 26 6'); x.stroke();
+      [[-12, 22, -60, .7], [12, 22, 60, .7], [-6, 34, -25, .65], [6, 34, 25, .65], [-22, 4, -80, .6], [22, 4, 80, .6]].forEach(a => leaf(x, a[0], a[1], a[2], a[3]));
+      blossom(x, 0, 6, 1.1); blossom(x, -18, -8, .6); blossom(x, 18, -8, .6); blossom(x, 0, -26, .5);
+    };
+    [1.9, -1.9, Math.PI].forEach(th => stamp(th, 205, 80, 110, x => { x.translate(0, 0); cluster(1)(x); }));
+    [2.1, -2.1, Math.PI].forEach(th => stamp(th, 78, 70, 80, x => { x.translate(0, 8); cluster(.62)(x); }));
+    [[1.15, 52], [-1.15, 52], [1.5, 100], [-1.5, 100], [2.6, 40], [-2.6, 40], [2.7, 118], [-2.7, 118]].forEach(([th, Y]) => stamp(th, Y, 14, 14, x => { diamond(x, 0, 0); }));
+
+    /* trims */
+    g.fillStyle = gold;
+    const band = (Y, lw, a) => { g.globalAlpha = a; g.fillRect(0, Y * ku - lw * ku / 2, W, lw * ku); g.globalAlpha = 1; };
+    band(YS, 1.3, 0.7); band(122, 0.9, 0.5); band(251, 1.6, 0.9);
+    for (let X = 0; X < W; X += 9 * ku) { g.beginPath(); g.arc(X, 257 * ku, 1.1 * ku, 0, 6.2832); g.fill(); }
+    const sh = g.createLinearGradient(0, Hc * 0.86, 0, Hc);
+    sh.addColorStop(0, 'rgba(25,5,12,0)'); sh.addColorStop(1, 'rgba(25,5,12,.5)');
+    g.fillStyle = sh; g.fillRect(0, Hc * 0.86, W, Hc * 0.14);
+    g.fillStyle = '#c58a55'; g.fillRect(0, Hc - 6, W, 6);
+    return c;
+  }
+
+  /* ---------- geometry ---------- */
+  function buildDoll(THREE, i, tex) {
+    const wk = WK[i], solid = i === N - 1;
+    const V = (Y, r, off) => new THREE.Vector2(r * wk, (YB - Y) * wk - off);
+    const mkOuter = (list, off) => {
+      const geo = new THREE.LatheGeometry(list.map(p => V(p[0], p[1], off)), 96, -Math.PI, Math.PI * 2);
+      const uv = geo.attributes.uv, n = list.length;
+      for (let k = 0; k < uv.count; k++) uv.setY(k, (YB - list[k % n][0]) / YB);
+      return geo;
+    };
+    const mkInner = (list, off) => new THREE.LatheGeometry(list.map(p => V(p[0], p[1], off)), 72, 0, Math.PI * 2);
+    const mat = () => new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.45, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3 });
+    const wood = () => new THREE.MeshStandardMaterial({ color: 0xdcae72, roughness: 0.75, side: THREE.DoubleSide });
+    const root = new THREE.Group(), baseG = new THREE.Group(), lidG = new THREE.Group();
+    root.add(baseG);
+    const baseMats = [], lidMats = [];
+    const rev = f => PROF.filter(f).reverse();
+    const bottom = [[YB, 0], [YB, 56]];
+    if (solid) {
+      const m = mat(); baseMats.push(m);
+      baseG.add(new THREE.Mesh(mkOuter(bottom.concat(rev(p => p[0] < YB - 0.01)), 0), m));
+      return { root, baseG, lidG: null, baseMats, lidMats, solid };
+    }
+    // base: outer shell, rim, cavity
+    const bo = bottom.concat(rev(p => p[0] < YB - 0.01 && p[0] > YS + 1e-6), [[YS, rAt(YS)]]);
+    const m1 = mat(); baseMats.push(m1); baseG.add(new THREE.Mesh(mkOuter(bo, 0), m1));
+    const bi = [[YF, 0], [YF, rAt(YF) - WALL]].concat(
+      rev(p => p[0] < YF && p[0] > YS + 1e-6).map(p => [p[0], p[1] - WALL]),
+      [[YS, rAt(YS) - WALL], [YS, rAt(YS)]]);
+    const w1 = wood(); baseMats.push(w1); baseG.add(new THREE.Mesh(mkInner(bi, 0), w1));
+    // lid: outer shell, underside
+    const off = (YB - YS) * wk;
+    const lo = [[YS, rAt(YS)]].concat(rev(p => p[0] < YS - 1e-6));
+    const m2 = mat(); lidMats.push(m2); lidG.add(new THREE.Mesh(mkOuter(lo, off), m2));
+    const li = [[YS, rAt(YS)], [YS, rAt(YS) - WALL]].concat(
+      rev(p => p[0] < YS - 1e-6 && p[0] > 70).map(p => [p[0], p[1] - WALL]),
+      [[70, rAt(70) - WALL], [70, 0]]);
+    const w2 = wood(); lidMats.push(w2); lidG.add(new THREE.Mesh(mkInner(li, off), w2));
+    lidG.position.y = SPLIT[i]; root.add(lidG);
+    return { root, baseG, lidG, baseMats, lidMats, solid };
+  }
+
+  /* ---------- family layout ---------- */
+  function familyLayout(aspect) {
+    const xk = clamp(aspect / 2.6, 0.5, 1);
+    const x = [0, -(R[0] + R[1] + 0.2), R[0] + R[2] + 0.2];
+    x[3] = x[1] - (R[1] + R[3] + 0.17); x[4] = x[2] + (R[2] + R[4] + 0.17);
+    const xs = x.map(v => v * xk), zs = [0, 0, 0, 0, 0];
+    for (let i = 1; i < N; i++) {
+      let z = 0;
+      for (let j = 0; j < i; j++) {
+        const need = R[i] + R[j] + 0.12, dx = xs[i] - xs[j];
+        if (Math.abs(dx) < need) z = Math.min(z, zs[j] - Math.sqrt(need * need - dx * dx));
+      }
+      zs[i] = z;
+    }
+    return { xs, zs };
+  }
+
+  /* ---------- scroll choreography: pure function of progress ---------- */
+  function solve(p, M, fam) {
+    p = clamp(p);
+    const c = Math.min(N - 1, Math.floor(p * N)), u = p * N - c;
+    const arrive = ease(clamp(u / 0.3)), fade = ease(clamp(u / 0.22));
+    const open = Array.from({ length: N }, (_, k) => k < c ? 1 : k === c ? clamp((u - 0.30) / 0.62) : 0);
+    const L = open.map(o => ease(clamp(o / 0.5)));
+    const Rz = open.map(o => ease(clamp((o - 0.35) / 0.65)));
+    const yb = [0], ybF = [0];
+    for (let k = 1; k < N; k++) { yb[k] = yb[k - 1] + FLOOR[k - 1] + Rz[k - 1] * 0.3 * H[k]; ybF[k] = ybF[k - 1] + FLOOR[k - 1] + 0.3 * H[k]; }
+    const famMode = c === 0 && u < 0.3;
+    const dolls = [];
+    for (let k = 0; k < N; k++) {
+      const d = c - k, fm = famMode && k >= 1;
+      let baseOp = d <= 1 ? 1 : d === 2 ? 1 - arrive : 0;
+      let lidOp = d <= 0 ? 1 : d === 1 ? 1 - arrive : 0;
+      let shadow = 0, pos, yaw;
+      if (fm) { baseOp = lidOp = 1 - fade; shadow = 1 - fade; pos = [fam.xs[k], 0, fam.zs[k]]; yaw = -fam.xs[k] * 0.045; }
+      else {
+        pos = [0, yb[k], 0];
+        yaw = k > 0 ? Math.PI * 2 * Rz[k - 1] : 0;
+        if (k === 0) shadow = baseOp;
+      }
+      yaw += ease(open[k]) * 0.18;
+      let visible = fm || k === 0 || L[k - 1] > 0.002;
+      if (baseOp < 0.01) visible = false;
+      dolls.push({ pos, yaw, baseOp, lidOp, shadow, visible, L: L[k], fam: fm,
+        lid: { x: 1.55 * R[k] * L[k], y: SPLIT[k] + 0.28 * H[k] * L[k], z: -0.45 * R[k] * L[k], rz: -0.55 * L[k], ry: -0.35 * L[k] } });
+    }
+    // camera targets
+    const famView = () => {
+      const x0 = Math.min(...fam.xs.map((x, i) => x - R[i])), x1 = Math.max(...fam.xs.map((x, i) => x + R[i]));
+      return { fx: (x0 + x1) / 2, fy: H0 * 0.5, cx: M.fam.cx, cy: M.fam.cy, s: Math.min(M.fam.w / ((x1 - x0) * 1.06), M.fam.h / (H0 * 1.12)) };
+    };
+    const closedView = k => ({ fx: 0, fy: ybF[k] + 0.5 * H[k], cx: M.doll.cx, cy: M.doll.cy, s: Math.min(M.doll.w / (2.5 * R[k]), M.doll.h / (1.2 * H[k])) });
+    const openView = k => k === N - 1 ? closedView(k) : ({ fx: 0.8 * R[k], fy: ybF[k] + 0.66 * H[k], cx: M.doll.cx, cy: M.doll.cy, s: Math.min(M.doll.w / (3.9 * R[k]), M.doll.h / (1.45 * H[k])) });
+    const mix = (a, b, t) => ({ fx: lerp(a.fx, b.fx, t), fy: lerp(a.fy, b.fy, t), cx: lerp(a.cx, b.cx, t), cy: lerp(a.cy, b.cy, t), s: Math.exp(lerp(Math.log(a.s), Math.log(b.s), t)) });
+    let view = mix(c === 0 ? famView() : openView(c - 1), closedView(c), arrive);
+    view = mix(view, openView(c), ease(open[c]));
+    return { c, u, p, dolls, view, famView: famView(), open };
+  }
+
+  return { PAL, N, H, R, FLOOR, SPLIT, YB, paintDoll, buildDoll, familyLayout, solve, clamp, ease, lerp, rAt };
+})();
+
+/* ===== Stage: scene, lights, camera, applying solver state ===== */
+function createStage(THREE, renderer, textures, mkCanvas) {
+  const E = Engine, N = E.N;
+  const scene = new THREE.Scene();
+  const FOV = 30, PITCH = 0.2;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xffe9d6, 0x3a0f22, 0.62));
+  const key = new THREE.DirectionalLight(0xfff0dc, 0.95); key.position.set(-6, 9, 11); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xff9a8a, 0.5); rim.position.set(9, 4, -7); scene.add(rim);
+
+  // soft contact shadow
+  const sc = mkCanvas(128, 128), sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(10,2,6,.85)'); gr.addColorStop(0.55, 'rgba(10,2,6,.35)'); gr.addColorStop(1, 'rgba(10,2,6,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+  const shTex = textures.shadow || new THREE.CanvasTexture(sc);
+
+  const dolls = [];
+  for (let i = 0; i < N; i++) {
+    const d = E.buildDoll(THREE, i, textures.doll[i]);
+    scene.add(d.root);
+    const sm = new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false });
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sm);
+    sh.rotation.x = -Math.PI / 2; sh.scale.setScalar(E.R[i] * 3.1); sh.position.y = 0.01;
+    scene.add(sh);
+    d.shadow = sh; dolls.push(d);
+  }
+  const setOp = (mats, o) => mats.forEach(m => { m.opacity = o; m.transparent = o < 0.999; });
+
+  function draw(st, vw, vh, x) {
+    x = x || {};
+    const t = x.t || 0, px = x.px || 0, py = x.py || 0;
+    for (let k = 0; k < N; k++) {
+      const d = st.dolls[k], o = dolls[k], focus = (k === st.c) || d.fam;
+      const sc = d.scale == null ? 1 : d.scale;
+      o.root.visible = d.visible;
+      o.root.position.set(d.pos[0], d.pos[1], d.pos[2]);
+      o.root.scale.setScalar(sc);
+      o.root.rotation.y = d.yaw + (focus ? Math.sin(t * 0.8 + k * 1.7) * 0.05 : 0) + px * 0.2;
+      o.root.rotation.x = py * 0.03;
+      setOp(o.baseMats, d.baseOp);
+      if (o.lidG) {
+        o.lidG.visible = d.lidOp > 0.01;
+        o.lidG.position.set(d.lid.x, d.lid.y, d.lid.z);
+        o.lidG.rotation.set(0, d.lid.ry, d.lid.rz);
+        setOp(o.lidMats, d.lidOp);
+      }
+      o.shadow.visible = d.visible && d.shadow > 0.01;
+      o.shadow.position.set(d.pos[0], 0.01, d.pos[2]);
+      o.shadow.scale.setScalar(E.R[k] * 3.1 * sc);
+      o.shadow.material.opacity = d.shadow;
+    }
+    const v = st.view;
+    const D = vh / (2 * Math.tan(FOV * Math.PI / 360) * v.s);
+    camera.aspect = vw / vh;
+    camera.position.set(v.fx, v.fy + D * Math.sin(PITCH - py * 0.03), D * Math.cos(PITCH));
+    camera.lookAt(v.fx, v.fy, 0);
+    camera.setViewOffset(vw, vh, vw / 2 - v.cx, vh / 2 - v.cy, vw, vh);
+    renderer.render(scene, camera);
+  }
+  return { scene, camera, dolls, draw };
+}
+
+  </script>
+  <script>
+  (() => {
+    'use strict';
+    const html = document.documentElement, $ = s => document.getElementById(s);
+    const E = Engine, N = E.N, clamp = E.clamp, ease = E.ease, lerp = E.lerp;
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stageEl = $('stage'), story = $('story'), famSlot = $('famSlot'), dollSlot = $('dollSlot'), canvas = $('gl');
+    const loader = $('loader'), bar = $('bar'), heroLayer = $('heroLayer');
+    const chapters = [...document.querySelectorAll('.chapter')];
+    const stepEl = $('step'), progEl = $('progress');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+
+    const mixView = (a, b, t) => ({ fx: lerp(a.fx, b.fx, t), fy: lerp(a.fy, b.fy, t), cx: lerp(a.cx, b.cx, t), cy: lerp(a.cy, b.cy, t), s: Math.exp(lerp(Math.log(a.s), Math.log(b.s), t)) });
+    const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+
+    function fail() {
+      html.classList.add('no3d', 'ready'); html.classList.remove('intro');
+      loader.classList.add('done');
+      chapters.forEach(c => c.classList.remove('off'));
+    }
+
+    async function boot() {
+      if (!window.THREE) { await new Promise(r => { const s = document.querySelector('script[src*="three"]'); if (window.THREE) return r(); s.addEventListener('load', r); s.addEventListener('error', r); setTimeout(r, 6000); }); }
+      if (!window.THREE) throw new Error('three.js unavailable');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer.outputEncoding = THREE.sRGBEncoding; renderer.setClearColor(0x000000, 0);
+      const small = Math.min(innerWidth, innerHeight) < 700 || renderer.capabilities.maxTextureSize < 4096;
+      const TW = small ? 1024 : 2048;
+      const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+      html.classList.add('intro');
+      await wait(30); // let the loader paint before the heavy canvas work
+      const textures = { doll: [] };
+      for (let i = 0; i < N; i++) {
+        const cv = E.paintDoll(mkCanvas, E.PAL[i], TW, TW / 2);
+        const t = new THREE.CanvasTexture(cv);
+        t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = aniso;
+        textures.doll.push(t);
+        bar.style.width = (12 + 80 * (i + 1) / N) + '%';
+        await wait(10);
+      }
+      const st3d = createStage(THREE, renderer, textures, mkCanvas);
+
+      /* ----- layout measurement: DOM slots drive where the 3D scene sits ----- */
+      const M = { vw: 1, vh: 1, fam: { cx: 0, cy: 0, w: 1, h: 1 }, doll: { cx: 0, cy: 0, w: 1, h: 1 } };
+      let fam = E.familyLayout(2.6);
+      function measure() {
+        const sr = stageEl.getBoundingClientRect();
+        M.vw = Math.max(1, stageEl.clientWidth); M.vh = Math.max(1, stageEl.clientHeight);
+        const rel = el => { const r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2 - sr.left, cy: r.top + r.height / 2 - sr.top, w: r.width, h: r.height }; };
+        M.fam = rel(famSlot); M.doll = rel(dollSlot);
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
+        renderer.setSize(M.vw, M.vh, false);
+        fam = E.familyLayout(M.fam.w / Math.max(1, M.fam.h));
+      }
+      measure();
+      addEventListener('resize', measure);
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(stageEl);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+      /* ----- pointer tilt ----- */
+      const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+      addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; ptr.tx = (e.clientX / innerWidth - 0.5) * 2; ptr.ty = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
+
+      /* ----- intro: one small doll opens and the family steps out ----- */
+      const INTRO_END = reduce ? 0 : 3.1;
+      let t0 = performance.now();
+      function applyIntro(st, t) {
+        const lv = { fx: 0, fy: E.H[0] * 0.5, cx: M.vw / 2, cy: M.vh * 0.52, s: 0.26 * M.vh / E.H[0] };
+        st.view = mixView(lv, st.view, ease(clamp((t - 1.55) / 1.35)));
+        const d0 = st.dolls[0], lift = ease(clamp((t - 0.55) / 0.7)) * (1 - ease(clamp((t - 2.1) / 0.6)));
+        d0.yaw = lerp(-0.9, 0, ease(clamp(t / 1.2)));
+        d0.lid = { x: 0.35 * E.R[0] * lift, y: E.SPLIT[0] + 0.62 * E.H[0] * lift, z: 0, rz: -0.25 * lift, ry: 0 };
+        for (let k = 1; k < N; k++) {
+          const d = st.dolls[k], q = clamp((t - (0.95 + (k - 1) * 0.17)) / 1.15);
+          if (q <= 0) { d.visible = false; continue; }
+          const e = ease(q), tg = d.pos;
+          d.pos = [tg[0] * e, lerp(E.SPLIT[0] - 0.2, tg[1], e) + Math.sin(Math.PI * q) * 3.2, tg[2] * e];
+          d.scale = lerp(0.35, 1, easeOut(q)); d.yaw += (1 - e) * Math.PI * 2;
+          d.baseOp = d.lidOp = 1; d.visible = true; d.shadow = e * e;
+        }
+      }
+
+      /* ----- text + meter ----- */
+      function ui(st) {
+        const { c, u, p } = st;
+        heroLayer.style.opacity = c === 0 ? (1 - clamp(u / 0.14)).toFixed(3) : 0;
+        chapters.forEach((el, k) => {
+          let o = 0, y = 0;
+          if (k === c) {
+            const inn = ease(clamp((u - (k === 0 ? 0.1 : 0.04)) / 0.16));
+            const out = k < N - 1 ? 1 - ease(clamp((u - 0.9) / 0.1)) : 1;
+            o = inn * out; y = (1 - inn) * 16 - (1 - out) * 16;
+          }
+          el.style.opacity = o.toFixed(3); el.style.transform = `translateY(${y.toFixed(1)}px)`;
+          el.classList.toggle('off', o < 0.05);
+        });
+        stepEl.textContent = '0' + (c + 1); progEl.style.width = (p * 100).toFixed(1) + '%';
+      }
+
+      /* ----- main loop ----- */
+      let introDone = reduce, revealed = reduce;
+      if (reduce) { html.classList.remove('intro'); html.classList.add('ready'); }
+      loader.classList.add('done'); // hands over to the 3D doll
+      html.classList.add('loaded');
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) return;
+        const rect = story.getBoundingClientRect();
+        if (rect.bottom < 0) return;
+        const p = clamp(-rect.top / Math.max(1, story.offsetHeight - stageEl.offsetHeight));
+        const st = E.solve(p, M, fam);
+        const ti = (now - t0) / 1000;
+        if (!introDone) {
+          if (ti >= INTRO_END) { introDone = true; html.classList.remove('intro'); }
+          else { applyIntro(st, ti); if (!revealed && ti > 2.3) { revealed = true; html.classList.add('ready'); } }
+        }
+        ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06;
+        st3d.draw(st, M.vw, M.vh, { t: now / 1000, px: ptr.x, py: ptr.y });
+        ui(st);
+      }
+      t0 = performance.now();
+      requestAnimationFrame(frame);
+    }
+
+    boot().catch(err => { console.warn('3D unavailable, showing static layout.', err); fail(); });
+  })();
+  </script>
+  <noscript><style>.loader{display:none}.chapter{opacity:1!important}.story{height:auto}.stage{position:relative;height:auto}.layers{display:flex;flex-direction:column;gap:24px}.doll-slot{display:none}.story-layer{grid-template-columns:1fr}.chapters{display:flex;flex-direction:column;gap:24px}.hero-layer>*{opacity:1!important;transform:none!important}</style></noscript>
+</body>
+</html>
